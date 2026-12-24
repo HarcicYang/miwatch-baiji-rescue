@@ -144,7 +144,7 @@ The root worker is a detached `/system/bin/sh` process that polls `/data/local/t
 
 ## License
 
-This repository is released under **MITNC-1.1 (MIT + No Capture)**, SPDX identifier `LicenseRef-MITNC-1.1`, sourced from [`the-shop/mitnc`](https://github.com/the-shop/mitnc) (see [`LICENSE`](https://www.google.com/search?q=LICENSE)). It is a source-available license, not an OSI-approved open-source license; commercial use remains permitted for non-Excluded parties.
+This repository is released under **MITNC-1.1 (MIT + No Claude)**, SPDX identifier `LicenseRef-MITNC-1.1`, sourced from [`the-shop/mitnc`](https://github.com/the-shop/mitnc) .
 
 The `baiji` adaptation is derived in part from MIT-licensed research by the KGSL/MSM8953 contributors. Their original copyright and permission notices are preserved in [`LICENSES/MIT-kgsl-1905-msm8953.txt`](https://www.google.com/search?q=LICENSES/MIT-kgsl-1905-msm8953.txt) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Those upstream portions remain under the MIT license; MITNC-1.1 applies only to the `baiji`-specific adaptations and original work in this repository.
 

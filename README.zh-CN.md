@@ -112,7 +112,7 @@ root worker 是独立运行的 `/system/bin/sh` 进程，持续轮询 `/data/loc
 
 ## 许可证
 
-本仓库主许可采用 **MITNC-1.1（MIT + No Capture）**，SPDX 标识为 `LicenseRef-MITNC-1.1`，全文源自 [`the-shop/mitnc`](https://github.com/the-shop/mitnc)（详见 [`LICENSE`](https://www.google.com/search?q=LICENSE)）。该协议属于 source-available 许可，而非 OSI 认证的开源许可；对于非 Excluded Party，仍允许商业使用。
+本仓库主许可采用 **MITNC-1.1（MIT + No Claude）**，SPDX 标识为 `LicenseRef-MITNC-1.1`，全文源自 [`the-shop/mitnc`](https://github.com/the-shop/mitnc)。
 
 仓库中的 `baiji` 适配代码部分衍生自公开的 KGSL/MSM8953 研究项目（MIT 许可）。上游版权与许可声明完整保留于 [`LICENSES/MIT-kgsl-1905-msm8953.txt`](https://www.google.com/search?q=LICENSES/MIT-kgsl-1905-msm8953.txt) 及 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)：上游既有部分继续受 MIT 许可约束，MITNC-1.1 仅适用于 `baiji` 特定适配与本仓库原创内容。
 
