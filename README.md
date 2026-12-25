@@ -8,6 +8,7 @@ A reproducible, source-only toolkit for the first-generation Xiaomi Mi Watch (`b
 
 1. **Temporary `uid 0`** from `adb shell` (`uid 2000`) without opening the hardware.
 2. **Persistent bootloader unlock (`Device unlocked: true` / `unlocked: yes`)** without disassembly, hardware testpoints, or modifying signed bootloader partitions (`sbl1`, `tz`, `aboot`), plus a minimal pre-init Keymaster bridge (`src/km_bridge_init.c`) so stock Wear OS cold-boots cleanly with an unlocked bootloader.
+3. **Emergency Download (9008/EDL) recovery helpers** for moving a watch stuck at `05c6:900e` into a fresh `05c6:9008` session and uploading a user-supplied MSM8909-compatible image.
 
 This repository contains **source code and documentation only**. It deliberately excludes stock firmware, partition dumps, vendor binaries, decompiler output, precompiled executables, and their derivatives.
 
@@ -141,6 +142,22 @@ fastboot boot out/boot_unlocked_km_bridge.img
 
 See [`docs/bootloader-unlock.md`](docs/bootloader-unlock.md) for the full technical analysis, safety checks, and rollback procedure.
 
+## Emergency 9008/EDL recovery
+
+If an early boot experiment leaves the watch enumerating as `05c6:900e`
+(SBL1 Sahara memory-debug), [`docs/emergency-download.md`](docs/emergency-download.md)
+documents the verified no-disassembly path to `05c6:9008`, Sahara upload, and a
+Firehose handoff.
+
+The helpers are in [`tools/edl/`](tools/edl/README.md). Start the uploader
+before triggering the transition, connect the watch directly to a host root
+port, and run the trigger with root privileges. Python 3 and PyUSB are
+required.
+
+No Firehose loader, exploit payload, vendor image, or EDL client is bundled.
+Firehose access is a rescue channel, not an alternative persistent-unlock
+route on stock GPT.
+
 ## Repository layout
 
 | Path | Purpose |
@@ -150,6 +167,7 @@ See [`docs/bootloader-unlock.md`](docs/bootloader-unlock.md) for the full techni
 | `src/probes/` | Stepwise KGSL/PTE research probes and accompanying notes |
 | `tools/mmc_extcsd.c` | Read-only eMMC `EXT_CSD` field inspector |
 | `tools/mmc_wpinfo.c` | Read-only `CMD31` write-protection group scanner |
+| `tools/edl/` | `900e -> 9008` trigger and Sahara upload helpers |
 | `scripts/build.sh` | Static ARMv7 build script for all binaries |
 | `scripts/check_target.sh` | Read-only compatibility checks over ADB |
 | `scripts/run_exploit.sh` | Push and run `kgsl_baiji`, then wait for the root worker |
@@ -159,6 +177,7 @@ See [`docs/bootloader-unlock.md`](docs/bootloader-unlock.md) for the full techni
 | `scripts/apply_gpt_unlock.sh` | Verified GPT writer / rollback helper with readback SHA-256 checks |
 | `scripts/build_unlocked_boot.py` | Repack user's stock `boot.img` with `km_bridge_init` and auto-detected `os_version` |
 | `docs/bootloader-unlock.md` | Persistent bootloader unlock root cause, reproduction, and rollback |
+| `docs/emergency-download.md` | 9008/EDL recovery sequence, failure modes, and Firehose handoff |
 | `docs/architecture.md` | Chain stages, build-specific constants, and constraints |
 | `docs/reproduction.md` | Detailed temporary-root reproduction steps and verification logs |
 | `docs/root-worker-protocol.md` | File-based command protocol and threat model |
@@ -171,6 +190,7 @@ See [`docs/bootloader-unlock.md`](docs/bootloader-unlock.md) for the full techni
 * The exploit patches kernel credentials and writes physical memory via forged PTEs. A failed run can hang KGSL, trigger a kernel panic, or reboot the watch; force a reboot and confirm the device is stable before retrying.
 * The tested entry point is `adb shell` (`uid 2000`). Credential validation explicitly checks for `uid 2000` and will not match a different caller UID.
 * The root worker is an unauthenticated local file channel intended for lab devices only; do not leave it running on a shared or untrusted device.
+* The `900e -> 9008` trigger resets the directly attached host root port. Stop USB traffic once `9008` appears; continuing resets can wedge enumeration and require a physical forced reboot.
 
 ### Diagnostic environment variables
 

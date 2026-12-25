@@ -8,6 +8,7 @@
 
 1. **用户态临时 root（`uid 0`）**：从 `adb shell`（`uid 2000`）触发，无需拆机或短接。
 2. **持久化 Bootloader 解锁（`Device unlocked: true` / `unlocked: yes`）**：无需拆机、无需短接、不改动任何已签名引导分区（`sbl1`、`tz`、`aboot`），并提供极简预启动 Keymaster 桥接（`src/km_bridge_init.c`），使原厂 Wear OS 在解锁状态下能够正常冷启动。
+3. **Emergency Download（9008/EDL）救援工具**：把停留在 `05c6:900e` 的手表切入新的 `05c6:9008` 会话，并上传用户自行提供的 MSM8909 兼容镜像。
 
 本仓库仅包含源代码与文档，**不包含**出厂固件、分区转储、厂商专有二进制、反编译产物、预编译可执行文件及其衍生物。
 
@@ -108,6 +109,19 @@ fastboot boot out/boot_unlocked_km_bridge.img
 
 完整原理解析、安全校验与回滚原厂方法见 [`docs/bootloader-unlock.zh-CN.md`](docs/bootloader-unlock.zh-CN.md)。
 
+## 9008/EDL 紧急救援
+
+若早期启动实验使手表停留在 `05c6:900e`（SBL1 Sahara memory-debug），
+[`docs/emergency-download.zh-CN.md`](docs/emergency-download.zh-CN.md) 记录了已验证的
+免拆机路径：切换到 `05c6:9008`、完成 Sahara 上传，再交接 Firehose。
+
+辅助脚本位于 [`tools/edl/`](tools/edl/README.zh-CN.md)。应先启动上传器等待，
+再将手表直连主机根口，并以 root 权限运行触发脚本；运行环境需要 Python 3 与
+PyUSB。
+
+仓库不包含 Firehose loader、漏洞载荷、厂商镜像或 EDL 客户端。在原厂 GPT 下，
+Firehose 是救援底牌，不是另一条持久解锁路径。
+
 ## 目录结构
 
 | 路径 | 用途 |
@@ -117,6 +131,7 @@ fastboot boot out/boot_unlocked_km_bridge.img
 | `src/probes/` | 分阶段 KGSL / PTE 研究探针 |
 | `tools/mmc_extcsd.c` | 只读查看 eMMC `EXT_CSD` 字段 |
 | `tools/mmc_wpinfo.c` | 只读扫描 `CMD31` 写保护组状态 |
+| `tools/edl/` | `900e -> 9008` 触发与 Sahara 上传辅助脚本 |
 | `scripts/build.sh` | 编译所有静态 ARMv7 可执行文件 |
 | `scripts/check_target.sh` | 基于 ADB 的只读目标环境检查 |
 | `scripts/run_exploit.sh` | 推送并运行 `kgsl_baiji`，等待 root worker 就绪 |
@@ -126,6 +141,7 @@ fastboot boot out/boot_unlocked_km_bridge.img
 | `scripts/apply_gpt_unlock.sh` | 带前置基线核验与回读校验的 GPT 写入/回滚脚本 |
 | `scripts/build_unlocked_boot.py` | 基于本机原厂 `boot.img` 与 `km_bridge_init` 打包解锁引导镜像（自动提取 `os_version`） |
 | `docs/bootloader-unlock.zh-CN.md` | 持久化 Bootloader 解锁根因分析、完整步骤与回滚指南 |
+| `docs/emergency-download.zh-CN.md` | 9008/EDL 恢复流程、失败模式与 Firehose 交接 |
 | `docs/architecture.zh-CN.md` | 临时 root 架构、关键常量与限制说明 |
 | `docs/reproduction.zh-CN.md` | 临时 root 复现步骤与实测验证记录 |
 | `docs/root-worker-protocol.zh-CN.md` | 文件命令协议与信任边界 |
@@ -138,6 +154,7 @@ fastboot boot out/boot_unlocked_km_bridge.img
 * 利用过程中会伪造 PTE 修改内核内存，失败时可能导致 KGSL 卡死、内核 panic 或自动重启；遇异常请先强制重启，确认设备稳定后再重试。
 * 当前入口限定为 `adb shell`（`uid 2000`），且提权前会校验当前凭据为 `uid 2000`。
 * root worker 是无鉴权的本地文件命令通道，仅适用于实验设备，切勿在共享或不可信环境中驻留。
+* `900e -> 9008` 触发脚本会复位直连主机的根口。设备出现 `9008` 后必须停止 USB 操作；继续复位会导致枚举卡死，只能通过实体按键强制重启。
 
 ### 诊断环境变量
 

@@ -15,6 +15,13 @@ The final exploit (`src/kgsl_baiji.c`) and the stepwise probes under `src/probes
 
 The upstream MIT terms, copyright notice, and research/ethics notice continue to apply to the upstream-derived portions. The `baiji`-specific modifications and all original files in this repository are released under MITNC-1.1; see [`LICENSE`](LICENSE).
 
+## Emergency Download helpers
+
+The scripts under `tools/edl/` are original `baiji` recovery helpers. They use
+PyUSB as an external runtime dependency; PyUSB is not vendored in this
+repository. They do not contain or redistribute a Firehose loader, Sahara
+exploit payload, vendor image, or EDL client.
+
 ## MITNC-1.1 license text
 
 The root license text is taken from [`the-shop/mitnc`](https://github.com/the-shop/mitnc) (version `v1.1`, `SPDX-License-Identifier: LicenseRef-MITNC-1.1`). Only the copyright holder line was replaced:
