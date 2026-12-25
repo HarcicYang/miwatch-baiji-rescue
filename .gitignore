@@ -10,5 +10,10 @@
 *.dis.txt
 *.elf
 *.apk
+*.cpio
+*.cpio.gz
+*.mbn
+*.mdt
+*.b0[0-9]
 __pycache__/
 .DS_Store

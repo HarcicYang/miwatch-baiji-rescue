@@ -1,10 +1,13 @@
-# 小米手表初代（`baiji`）— 用户态临时 root 工具链
+# 小米手表初代（`baiji`）— 免拆机临时 root 与持久化 Bootloader 解锁工具链
 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 
 [English](README.md) | **简体中文**
 
-本项目用于在初代小米手表（`baiji`）上复现**用户态临时 root（`uid 0`）**：从 `adb shell`（`uid 2000`）触发，无需解锁 Bootloader、刷入第三方 Recovery 或拆机。
+本项目面向初代小米手表（`baiji`，MSM8909W），提供完整可复现的纯源码工具链：
+
+1. **用户态临时 root（`uid 0`）**：从 `adb shell`（`uid 2000`）触发，无需拆机或短接。
+2. **持久化 Bootloader 解锁（`Device unlocked: true` / `unlocked: yes`）**：无需拆机、无需短接、不改动任何已签名引导分区（`sbl1`、`tz`、`aboot`），并提供极简预启动 Keymaster 桥接（`src/km_bridge_init.c`），使原厂 Wear OS 在解锁状态下能够正常冷启动。
 
 本仓库仅包含源代码与文档，**不包含**出厂固件、分区转储、厂商专有二进制、反编译产物、预编译可执行文件及其衍生物。
 
@@ -31,7 +34,7 @@
 4. 将 `selinux_enforcing` 置零，扫描物理内存定位当前进程（`comm` 为 `kx<pid>`），校验凭据确为 `uid 2000` 后改写为 `uid 0` 并补齐 capability 权限位。
 5. 在 `fork` 前清除伪造 PTE，随后拉起独立运行的 root shell worker，通过 `/data/local/tmp` 下的文件通道提供命令执行能力。
 
-> 本工具仅提供**临时 root 命令通道**：内核凭据修改、SELinux permissive 状态与 root worker 均会在重启后失效。它不是 Magisk，不是持久化 `su`，也不是 Bootloader 解锁方案。
+> KGSL 阶段提供的是**临时 root 命令通道**，内核补丁与 root worker 在重启后会失效；如需进一步完成**持久化 Bootloader 解锁**（使 `fastboot boot` 与 `fastboot flash` 跨冷重启持续生效并正常冷启动原厂 Wear OS），请继续阅读 [`docs/bootloader-unlock.zh-CN.md`](docs/bootloader-unlock.zh-CN.md)。
 
 ## 快速开始
 
@@ -78,20 +81,53 @@ ZIG=/path/to/zig ./scripts/build.sh
 
 root worker 是独立运行的 `/system/bin/sh` 进程，持续轮询 `/data/local/tmp/rootcmd`，执行后将结果写入 `/data/local/tmp/rootout`，重启后自动失效。
 
+### 5. 持久化 Bootloader 解锁（可选）
+
+在 root worker 已就绪且开发者选项中已开启 **OEM 解锁** 的前提下：
+
+```bash
+./scripts/backup_partitions.sh out/backup
+./scripts/patch_gpt_keymaster.py \
+  --primary-in out/backup/gpt_primary.bin \
+  --tail-in out/backup/gpt_tail64.bin \
+  --primary-out out/gpt_primary_keymasteX.bin \
+  --tail-out out/gpt_tail64_keymasteX.bin
+./scripts/apply_gpt_unlock.sh \
+  out/gpt_primary_keymasteX.bin \
+  out/gpt_tail64_keymasteX.bin
+adb reboot bootloader
+fastboot oem unlock-go
+./scripts/build_unlocked_boot.py \
+  --stock-boot out/backup/boot.img \
+  --init bin/km_bridge_init \
+  --output out/boot_unlocked_km_bridge.img
+fastboot boot out/boot_unlocked_km_bridge.img
+# 确认 Wear OS 正常启动后再落盘并冷重启：
+# adb reboot bootloader && fastboot flash boot out/boot_unlocked_km_bridge.img && fastboot reboot
+```
+
+完整原理解析、安全校验与回滚原厂方法见 [`docs/bootloader-unlock.zh-CN.md`](docs/bootloader-unlock.zh-CN.md)。
+
 ## 目录结构
 
 | 路径 | 用途 |
 | --- | --- |
-| `src/kgsl_baiji.c` | 核心 exploit 与 root worker 实现 |
+| `src/kgsl_baiji.c` | 核心临时 root 工具与 root worker 实现 |
+| `src/km_bridge_init.c` | 预启动 Keymaster TA 桥接，用于在 `VB_L` 解锁态下正常冷启动原厂 Wear OS |
 | `src/probes/` | 分阶段 KGSL / PTE 研究探针 |
 | `tools/mmc_extcsd.c` | 只读查看 eMMC `EXT_CSD` 字段 |
 | `tools/mmc_wpinfo.c` | 只读扫描 `CMD31` 写保护组状态 |
-| `scripts/build.sh` | 编译 exploit、探针与辅助工具 |
+| `scripts/build.sh` | 编译所有静态 ARMv7 可执行文件 |
 | `scripts/check_target.sh` | 基于 ADB 的只读目标环境检查 |
-| `scripts/run_exploit.sh` | 推送并运行 exploit，等待 root worker 就绪 |
+| `scripts/run_exploit.sh` | 推送并运行 `kgsl_baiji`，等待 root worker 就绪 |
 | `scripts/root_cmd.sh` | 通过 root worker 执行单条命令 |
-| `docs/architecture.zh-CN.md` | 利用链阶段、关键常量与限制说明 |
-| `docs/reproduction.zh-CN.md` | 完整复现步骤与实测验证记录 |
+| `scripts/backup_partitions.sh` | 带 SHA-256 双端校验的 GPT、`boot`、`devinfo`、`aboot` 备份脚本 |
+| `scripts/patch_gpt_keymaster.py` | 重命名 GPT `keymaster` -> `keymasteX` 并重算主/备表 CRC32 |
+| `scripts/apply_gpt_unlock.sh` | 带前置基线核验与回读校验的 GPT 写入/回滚脚本 |
+| `scripts/build_unlocked_boot.py` | 基于本机原厂 `boot.img` 与 `km_bridge_init` 打包解锁引导镜像（自动提取 `os_version`） |
+| `docs/bootloader-unlock.zh-CN.md` | 持久化 Bootloader 解锁根因分析、完整步骤与回滚指南 |
+| `docs/architecture.zh-CN.md` | 临时 root 架构、关键常量与限制说明 |
+| `docs/reproduction.zh-CN.md` | 临时 root 复现步骤与实测验证记录 |
 | `docs/root-worker-protocol.zh-CN.md` | 文件命令协议与信任边界 |
 | `LICENSES/` | 保留的上游第三方许可证文本 |
 | `THIRD_PARTY_NOTICES.md` | 上游代码来源与署名清单 |
@@ -114,7 +150,7 @@ root worker 是独立运行的 `/system/bin/sh` 进程，持续轮询 `/data/loc
 
 本仓库主许可采用 **MITNC-1.1（MIT + No Claude）**，SPDX 标识为 `LicenseRef-MITNC-1.1`，全文源自 [`the-shop/mitnc`](https://github.com/the-shop/mitnc)。
 
-仓库中的 `baiji` 适配代码部分衍生自公开的 KGSL/MSM8953 研究项目（MIT 许可）。上游版权与许可声明完整保留于 [`LICENSES/MIT-kgsl-1905-msm8953.txt`](https://www.google.com/search?q=LICENSES/MIT-kgsl-1905-msm8953.txt) 及 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)：上游既有部分继续受 MIT 许可约束，MITNC-1.1 仅适用于 `baiji` 特定适配与本仓库原创内容。
+仓库中的 `baiji` 适配代码部分衍生自公开的 KGSL/MSM8953 研究项目（MIT 许可）。上游版权与许可声明完整保留于 [`LICENSES/MIT-kgsl-1905-msm8953.txt`](LICENSES/MIT-kgsl-1905-msm8953.txt) 及 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)：上游既有部分继续受 MIT 许可约束，MITNC-1.1 仅适用于 `baiji` 特定适配与本仓库原创内容。
 
 ## 致谢
 

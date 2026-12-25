@@ -36,6 +36,7 @@ build_one() {
 }
 
 build_one "$ROOT/src/kgsl_baiji.c" "$OUT/kgsl_baiji"
+build_one "$ROOT/src/km_bridge_init.c" "$OUT/km_bridge_init"
 for src in "$ROOT"/src/probes/*.c; do
 	build_one "$src" "$OUT/probes/$(basename "${src%.c}")"
 done

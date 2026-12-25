@@ -1,10 +1,13 @@
-# Xiaomi Mi Watch (`baiji`) — temporary userspace root toolkit
+# Xiaomi Mi Watch (`baiji`) — temporary root & persistent bootloader unlock toolkit
 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 
 **English** | [简体中文](README.zh-CN.md)
 
-A reproducible research toolkit for obtaining **temporary `uid 0`** from `adb shell` (`uid 2000`) on the first-generation Xiaomi Mi Watch (`baiji`), without unlocking the bootloader, flashing a custom recovery, or opening the hardware.
+A reproducible, source-only toolkit for the first-generation Xiaomi Mi Watch (`baiji`, MSM8909W) providing:
+
+1. **Temporary `uid 0`** from `adb shell` (`uid 2000`) without opening the hardware.
+2. **Persistent bootloader unlock (`Device unlocked: true` / `unlocked: yes`)** without disassembly, hardware testpoints, or modifying signed bootloader partitions (`sbl1`, `tz`, `aboot`), plus a minimal pre-init Keymaster bridge (`src/km_bridge_init.c`) so stock Wear OS cold-boots cleanly with an unlocked bootloader.
 
 This repository contains **source code and documentation only**. It deliberately excludes stock firmware, partition dumps, vendor binaries, decompiler output, precompiled executables, and their derivatives.
 
@@ -31,7 +34,7 @@ This chain is an ARMv7 adaptation of the KGSL use-after-free to forged-PTE techn
 4. Zero `selinux_enforcing`, scan physical memory for the current task (`comm` = `kx<pid>`), verify that its `cred` struct holds `uid 2000`, and overwrite it with `uid 0` and full capability masks.
 5. Clear the forged PTE entries before calling `fork`, then launch a detached root shell worker exposing a file-based command channel under `/data/local/tmp`.
 
-> This provides a **temporary root command channel only**. The kernel credential patch, SELinux permissive state, and root worker are all lost on reboot. It is not Magisk, not a persistent `su`, and not a bootloader unlock.
+> The KGSL stage provides a **temporary root command channel** whose kernel patch and worker are lost on reboot. To turn that into a **persistent bootloader unlock** (enabling `fastboot boot` and `fastboot flash` across cold reboots while keeping stock Wear OS bootable), follow [`docs/bootloader-unlock.md`](docs/bootloader-unlock.md).
 
 ## Quick start
 
@@ -54,6 +57,7 @@ Build outputs are placed in `bin/` (ignored by Git):
 
 ```text
 bin/kgsl_baiji
+bin/km_bridge_init
 bin/probes/*
 bin/tools/*
 
@@ -110,20 +114,53 @@ uid=0(root) gid=0(root) ...
 
 The root worker is a detached `/system/bin/sh` process that polls `/data/local/tmp/rootcmd`, executes each command, writes output to `/data/local/tmp/rootout`, and exits on reboot.
 
+### 5. Persistent bootloader unlock (optional)
+
+With the root worker active and **OEM unlocking** enabled in Developer Options:
+
+```bash
+./scripts/backup_partitions.sh out/backup
+./scripts/patch_gpt_keymaster.py \
+  --primary-in out/backup/gpt_primary.bin \
+  --tail-in out/backup/gpt_tail64.bin \
+  --primary-out out/gpt_primary_keymasteX.bin \
+  --tail-out out/gpt_tail64_keymasteX.bin
+./scripts/apply_gpt_unlock.sh \
+  out/gpt_primary_keymasteX.bin \
+  out/gpt_tail64_keymasteX.bin
+adb reboot bootloader
+fastboot oem unlock-go
+./scripts/build_unlocked_boot.py \
+  --stock-boot out/backup/boot.img \
+  --init bin/km_bridge_init \
+  --output out/boot_unlocked_km_bridge.img
+fastboot boot out/boot_unlocked_km_bridge.img
+# After confirming Wear OS boots cleanly:
+# adb reboot bootloader && fastboot flash boot out/boot_unlocked_km_bridge.img && fastboot reboot
+```
+
+See [`docs/bootloader-unlock.md`](docs/bootloader-unlock.md) for the full technical analysis, safety checks, and rollback procedure.
+
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
-| `src/kgsl_baiji.c` | Core `baiji` exploit and root worker |
+| `src/kgsl_baiji.c` | Core `baiji` temporary-root helper and root worker |
+| `src/km_bridge_init.c` | Pre-init Keymaster TA bridge for booting stock Wear OS on an unlocked `VB_L` bootloader |
 | `src/probes/` | Stepwise KGSL/PTE research probes and accompanying notes |
 | `tools/mmc_extcsd.c` | Read-only eMMC `EXT_CSD` field inspector |
 | `tools/mmc_wpinfo.c` | Read-only `CMD31` write-protection group scanner |
-| `scripts/build.sh` | Static ARMv7 build script for the exploit, probes, and tools |
+| `scripts/build.sh` | Static ARMv7 build script for all binaries |
 | `scripts/check_target.sh` | Read-only compatibility checks over ADB |
-| `scripts/run_exploit.sh` | Push and run the exploit, then wait for the root worker |
+| `scripts/run_exploit.sh` | Push and run `kgsl_baiji`, then wait for the root worker |
 | `scripts/root_cmd.sh` | Execute a single command through the root worker |
+| `scripts/backup_partitions.sh` | SHA-256 verified backup of GPT, `boot`, `devinfo`, and `aboot` |
+| `scripts/patch_gpt_keymaster.py` | Rename GPT `keymaster` -> `keymasteX` and recompute CRC32s |
+| `scripts/apply_gpt_unlock.sh` | Verified GPT writer / rollback helper with readback SHA-256 checks |
+| `scripts/build_unlocked_boot.py` | Repack user's stock `boot.img` with `km_bridge_init` and auto-detected `os_version` |
+| `docs/bootloader-unlock.md` | Persistent bootloader unlock root cause, reproduction, and rollback |
 | `docs/architecture.md` | Chain stages, build-specific constants, and constraints |
-| `docs/reproduction.md` | Detailed reproduction steps and verification logs |
+| `docs/reproduction.md` | Detailed temporary-root reproduction steps and verification logs |
 | `docs/root-worker-protocol.md` | File-based command protocol and threat model |
 | `LICENSES/` | Preserved upstream license texts |
 | `THIRD_PARTY_NOTICES.md` | Upstream provenance and attribution |
@@ -146,7 +183,7 @@ The root worker is a detached `/system/bin/sh` process that polls `/data/local/t
 
 This repository is released under **MITNC-1.1 (MIT + No Claude)**, SPDX identifier `LicenseRef-MITNC-1.1`, sourced from [`the-shop/mitnc`](https://github.com/the-shop/mitnc) .
 
-The `baiji` adaptation is derived in part from MIT-licensed research by the KGSL/MSM8953 contributors. Their original copyright and permission notices are preserved in [`LICENSES/MIT-kgsl-1905-msm8953.txt`](https://www.google.com/search?q=LICENSES/MIT-kgsl-1905-msm8953.txt) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Those upstream portions remain under the MIT license; MITNC-1.1 applies only to the `baiji`-specific adaptations and original work in this repository.
+The `baiji` adaptation is derived in part from MIT-licensed research by the KGSL/MSM8953 contributors. Their original copyright and permission notices are preserved in [`LICENSES/MIT-kgsl-1905-msm8953.txt`](LICENSES/MIT-kgsl-1905-msm8953.txt) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Those upstream portions remain under the MIT license; MITNC-1.1 applies only to the `baiji`-specific adaptations and original work in this repository.
 
 ## Credits
 
