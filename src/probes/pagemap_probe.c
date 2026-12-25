@@ -1,6 +1,6 @@
 /*
  * Baiji userland research probe.
- * SPDX-License-Identifier: LicenseRef-MITNC-1.1
+ * SPDX-License-Identifier: LicenseRef-MITNC-1.0
  * Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
  */
 #define _GNU_SOURCE

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 #
 # Write a patched (or backup) primary + backup GPT to /dev/block/mmcblk0 via

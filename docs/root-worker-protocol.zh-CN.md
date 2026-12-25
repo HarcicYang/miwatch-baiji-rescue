@@ -1,6 +1,6 @@
 # Root worker 文件协议
 
-English version: [`root-worker-protocol.md`](root-worker-protocol.md)
+[English](root-worker-protocol.md) | **简体中文**
 
 exploit 在修改凭据后启动一个独立的 `/system/bin/sh` worker。该 worker 没有
 网络监听，也没有认证层，只是实验设备上的临时命令通道。

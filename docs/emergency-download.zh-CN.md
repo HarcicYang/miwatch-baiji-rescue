@@ -2,10 +2,10 @@
 
 [English](emergency-download.md) | **简体中文**
 
-本文记录在无需拆机的情况下，如何把停留在 `05c6:900e`（SBL1 Sahara
-memory-debug）的小米手表初代（`baiji`）切换到 `05c6:9008`（Sahara 下载 /
-QDL），并上传用户自行提供的 MSM8909 兼容镜像，最终进入 Firehose 以执行原始
-分区救援。
+本文记录如何把停留在 `05c6:900e`（SBL1 Sahara memory-debug）的小米手表初代
+（`baiji`）切换到 `05c6:9008`（Sahara 下载 / QDL），并上传用户自行提供的
+MSM8909 兼容镜像，最终进入 Firehose 以执行原始分区救援。全过程无需拆机，也
+不需要专用工程线，只使用普通直连 USB 连接。
 
 这是一条救援路径，不是 Bootloader 解锁路径。原厂 GPT 下 `keymaster` 存在时，
 LK 处于 `VB_M`，`WRITE_KM_DEVICE_STATE` 会返回成功却不持久化；因此即使通过
@@ -125,6 +125,24 @@ edl reset
 
 具体命令名与语法取决于所用 EDL 客户端。写入前应先检查 GPT、备份相关分区，
 把备份保存在仓库之外，并在复位前回读校验 SHA-256。
+
+## `baiji` 实测救援案例
+
+开发过程中曾为一轮实验向一块 `baiji` 手表刷入未签名补丁版 `aboot`。SBL1 在
+冷启动时拒绝了该镜像，设备枚举为 `05c6:900e`。随后在免拆机条件下完成恢复：
+
+1. 使用 `900e -> 9008` 触发工具和 Sahara 上传器，将手表切入下载会话。
+2. 上传第三方 `CVE-2026-25262` 镜像
+   `msm8909.CVE-2026-25262.zbss_mmuon.mbn`（211,328 字节）。本仓库不随附
+   该载荷。
+3. Sahara 返回 `END_IMAGE status=0` 和 `DONE_RESP`。外部 EDL 客户端随后连上
+   Firehose，报告 `TargetName=8909`、最大 payload `16384`。
+4. 救援会话执行了 `printgpt`；读取 `aboot`、`abootbak`、`devinfo`、`misc`
+   各 1 MiB；把校验过的原厂 `aboot.bin` 从扇区 `264192` 起（2048 扇区）
+   写回 `aboot`；最后复位手表。
+
+这次操作恢复了可启动性，但没有在原厂 GPT 下实现解锁；持久解锁流程见
+[`bootloader-unlock.zh-CN.md`](bootloader-unlock.zh-CN.md)。
 
 ## 实测时序与失败模式
 

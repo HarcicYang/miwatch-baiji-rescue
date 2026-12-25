@@ -13,7 +13,7 @@ This repository contains original `baiji`-specific work alongside adaptations of
 
 The final exploit (`src/kgsl_baiji.c`) and the stepwise probes under `src/probes/` were adapted in whole or in part from the upstream KGSL research harness. The `baiji`-specific changes include target-specific ARMv7 physical constants, the physical-memory task/credential scan, the `uid 2000` credential rewrite, the detached root worker, and the supporting build and control scripts.
 
-The upstream MIT terms, copyright notice, and research/ethics notice continue to apply to the upstream-derived portions. The `baiji`-specific modifications and all original files in this repository are released under MITNC-1.1; see [`LICENSE`](LICENSE).
+The upstream MIT terms, copyright notice, and research/ethics notice continue to apply to the upstream-derived portions. The `baiji`-specific modifications and all original files in this repository are released under MITNC-1.0; see [`LICENSE`](LICENSE).
 
 ## Emergency Download helpers
 
@@ -22,16 +22,19 @@ PyUSB as an external runtime dependency; PyUSB is not vendored in this
 repository. They do not contain or redistribute a Firehose loader, Sahara
 exploit payload, vendor image, or EDL client.
 
-## MITNC-1.1 license text
+## MITNC-1.0 license provenance
 
-The root license text is taken from [`the-shop/mitnc`](https://github.com/the-shop/mitnc) (version `v1.1`, `SPDX-License-Identifier: LicenseRef-MITNC-1.1`). Only the copyright holder line was replaced:
+The root license text is taken from [`the-shop/mitnc`](https://github.com/the-shop/mitnc/releases/tag/v1.0) (frozen version `v1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`). Only the copyright holder line was replaced:
 
 ```text
 Copyright (c) 2026 Harcic Yang and contributors
 
 ```
 
-This is a source-available license, not an OSI-approved open-source license. Commercial use remains permitted for non-Excluded parties; no rights are granted to any Excluded Party (as defined in [`LICENSE`](https://www.google.com/search?q=LICENSE)) for Excluded Uses, subject to the limited independent-user exception in Section 2(d).
+This is a source-available license, not an OSI-approved open-source license. It
+grants MIT-style rights to non-Excluded parties, including commercial use, but
+excludes Anthropic, PBC, its affiliates, personnel acting on its behalf, and
+systems operating for them as defined in [`LICENSE`](LICENSE).
 
 ## Prior art and credits
 

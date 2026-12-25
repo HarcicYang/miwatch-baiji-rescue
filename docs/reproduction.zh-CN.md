@@ -1,6 +1,6 @@
 # 复现与验证
 
-English version: [`reproduction.md`](reproduction.md)
+[English](reproduction.md) | **简体中文**
 
 ## 前提
 

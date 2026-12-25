@@ -1,16 +1,28 @@
 # 小米手表初代（`baiji`）— 免拆机临时 root 与持久化 Bootloader 解锁工具链
 
-[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/v1.0/LICENSE)
 
 [English](README.md) | **简体中文**
 
 本项目面向初代小米手表（`baiji`，MSM8909W），提供完整可复现的纯源码工具链：
 
 1. **用户态临时 root（`uid 0`）**：从 `adb shell`（`uid 2000`）触发，无需拆机或短接。
-2. **持久化 Bootloader 解锁（`Device unlocked: true` / `unlocked: yes`）**：无需拆机、无需短接、不改动任何已签名引导分区（`sbl1`、`tz`、`aboot`），并提供极简预启动 Keymaster 桥接（`src/km_bridge_init.c`），使原厂 Wear OS 在解锁状态下能够正常冷启动。
-3. **Emergency Download（9008/EDL）救援工具**：把停留在 `05c6:900e` 的手表切入新的 `05c6:9008` 会话，并上传用户自行提供的 MSM8909 兼容镜像。
+2. **持久化 Bootloader 解锁（`Device unlocked: true` / `unlocked: yes`）**：无需拆机、无需短接或专用工程线，不改动任何已签名引导分区（`sbl1`、`tz`、`aboot`），并提供极简预启动 Keymaster 桥接（`src/km_bridge_init.c`），使原厂 Wear OS 在解锁状态下能够正常冷启动。
+3. **Emergency Download（9008/EDL）救援工具**：无需专用工程线，通过普通 USB 连接把停留在 `05c6:900e` 的手表切入新的 `05c6:9008` 会话，并上传用户自行提供的 MSM8909 兼容镜像。
 
 本仓库仅包含源代码与文档，**不包含**出厂固件、分区转储、厂商专有二进制、反编译产物、预编译可执行文件及其衍生物。
+
+## 文档入口
+
+建议先阅读[文档索引](docs/README.zh-CN.md)。
+
+| 主题 | 指南 |
+| --- | --- |
+| 临时 root 与验证 | [`docs/reproduction.zh-CN.md`](docs/reproduction.zh-CN.md) |
+| 持久化 Bootloader 解锁 | [`docs/bootloader-unlock.zh-CN.md`](docs/bootloader-unlock.zh-CN.md) |
+| 9008/EDL 救援与实测案例 | [`docs/emergency-download.zh-CN.md`](docs/emergency-download.zh-CN.md) |
+| 利用架构与目标常量 | [`docs/architecture.zh-CN.md`](docs/architecture.zh-CN.md) |
+| root worker 文件协议 | [`docs/root-worker-protocol.zh-CN.md`](docs/root-worker-protocol.zh-CN.md) |
 
 ## 已验证目标
 
@@ -27,7 +39,7 @@
 
 ## 实现流程
 
-本工具链基于公开研究 [`Gonvar/kgsl-1905-msm8953`](https://github.com/Gonvar/kgsl-1905-msm8953) 的 CVE-2021-1905 思路，针对 `baiji` 的 ARMv7 内核完成适配：
+本工具链基于公开研究 [`Gonvar/kgsl-1905-msm8953`](https://github.com/Gonvar/kgsl-1905-msm8953) 的 CVE-2021-1905 思路，针对 `baiji` 的 ARMv7 内核完成适配。各阶段与构建相关常量见 [`docs/architecture.zh-CN.md`](docs/architecture.zh-CN.md)。
 
 1. 双重映射 KGSL GPU 对象，释放受跟踪对象并保留孤立的用户态映射，随后用 `memfd` 映射喷溅已释放的物理页。
 2. 利用 GPU 的 `CP_COND_WRITE` 作为硬件探测原语，区分普通数据页与页表页，并通过仅修改软件 PTE 的 `mincore` 检查确认页表归属。
@@ -141,10 +153,11 @@ Firehose 是救援底牌，不是另一条持久解锁路径。
 | `scripts/apply_gpt_unlock.sh` | 带前置基线核验与回读校验的 GPT 写入/回滚脚本 |
 | `scripts/build_unlocked_boot.py` | 基于本机原厂 `boot.img` 与 `km_bridge_init` 打包解锁引导镜像（自动提取 `os_version`） |
 | `docs/bootloader-unlock.zh-CN.md` | 持久化 Bootloader 解锁根因分析、完整步骤与回滚指南 |
-| `docs/emergency-download.zh-CN.md` | 9008/EDL 恢复流程、失败模式与 Firehose 交接 |
+| `docs/emergency-download.zh-CN.md` | 9008/EDL 恢复流程、实测案例、失败模式与 Firehose 交接 |
 | `docs/architecture.zh-CN.md` | 临时 root 架构、关键常量与限制说明 |
 | `docs/reproduction.zh-CN.md` | 临时 root 复现步骤与实测验证记录 |
 | `docs/root-worker-protocol.zh-CN.md` | 文件命令协议与信任边界 |
+| `docs/README.zh-CN.md` | 文档索引与推荐阅读顺序 |
 | `LICENSES/` | 保留的上游第三方许可证文本 |
 | `THIRD_PARTY_NOTICES.md` | 上游代码来源与署名清单 |
 
@@ -165,9 +178,9 @@ Firehose 是救援底牌，不是另一条持久解锁路径。
 
 ## 许可证
 
-本仓库主许可采用 **MITNC-1.1（MIT + No Claude）**，SPDX 标识为 `LicenseRef-MITNC-1.1`，全文源自 [`the-shop/mitnc`](https://github.com/the-shop/mitnc)。
+本仓库原创内容采用 **MITNC-1.0（MIT + NO CLAUDE）**，SPDX 标识为 `LicenseRef-MITNC-1.0`；许可证采用 [`the-shop/mitnc`](https://github.com/the-shop/mitnc/releases/tag/v1.0) 冻结的 v1.0 原文，仅替换版权持有人行。
 
-仓库中的 `baiji` 适配代码部分衍生自公开的 KGSL/MSM8953 研究项目（MIT 许可）。上游版权与许可声明完整保留于 [`LICENSES/MIT-kgsl-1905-msm8953.txt`](LICENSES/MIT-kgsl-1905-msm8953.txt) 及 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)：上游既有部分继续受 MIT 许可约束，MITNC-1.1 仅适用于 `baiji` 特定适配与本仓库原创内容。
+仓库中的 `baiji` 适配代码部分衍生自公开的 KGSL/MSM8953 研究项目（MIT 许可）。上游版权与许可声明完整保留于 [`LICENSES/MIT-kgsl-1905-msm8953.txt`](LICENSES/MIT-kgsl-1905-msm8953.txt) 及 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)：上游既有部分继续受 MIT 许可约束，MITNC-1.0 仅适用于 `baiji` 特定适配与本仓库原创内容。
 
 ## 致谢
 

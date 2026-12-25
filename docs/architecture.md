@@ -1,12 +1,13 @@
 # Architecture and target notes
 
-中文版本：[`architecture.zh-CN.md`](architecture.zh-CN.md)
+**English** | [简体中文](architecture.zh-CN.md)
 
 ## Scope
 
-This repository documents the userland temporary-root chain for the tested
-Xiaomi Mi Watch (`baiji`) build. It does not provide a bootloader unlock,
-permanent root, custom recovery, or firmware images.
+This document describes the userland temporary-root chain for the tested Xiaomi
+Mi Watch (`baiji`) build. The same repository separately provides a reversible
+bootloader-unlock workflow and 9008/EDL recovery helpers; this page covers the
+KGSL/PTE exploit only.
 
 Verified target baseline:
 
@@ -126,5 +127,5 @@ should be rechecked during porting.
 - No persistence across reboot.
 - No authenticated `su` daemon.
 - No adaptation to other UIDs or manufacturers' builds.
-- No bootloader or partition modification in this repository.
+- No modification of signed bootloader partitions (`sbl1`, `tz`, `aboot`).
 - No vendored firmware, partition images, or decompiled bootloader material.

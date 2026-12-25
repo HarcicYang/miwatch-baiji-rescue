@@ -1,16 +1,28 @@
 # Xiaomi Mi Watch (`baiji`) — temporary root & persistent bootloader unlock toolkit
 
-[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/v1.0/LICENSE)
 
 **English** | [简体中文](README.zh-CN.md)
 
 A reproducible, source-only toolkit for the first-generation Xiaomi Mi Watch (`baiji`, MSM8909W) providing:
 
 1. **Temporary `uid 0`** from `adb shell` (`uid 2000`) without opening the hardware.
-2. **Persistent bootloader unlock (`Device unlocked: true` / `unlocked: yes`)** without disassembly, hardware testpoints, or modifying signed bootloader partitions (`sbl1`, `tz`, `aboot`), plus a minimal pre-init Keymaster bridge (`src/km_bridge_init.c`) so stock Wear OS cold-boots cleanly with an unlocked bootloader.
-3. **Emergency Download (9008/EDL) recovery helpers** for moving a watch stuck at `05c6:900e` into a fresh `05c6:9008` session and uploading a user-supplied MSM8909-compatible image.
+2. **Persistent bootloader unlock (`Device unlocked: true` / `unlocked: yes`)** without disassembly, hardware testpoints, or an engineering cable, and without modifying signed bootloader partitions (`sbl1`, `tz`, `aboot`), plus a minimal pre-init Keymaster bridge (`src/km_bridge_init.c`) so stock Wear OS cold-boots cleanly with an unlocked bootloader.
+3. **Emergency Download (9008/EDL) recovery helpers** for moving a watch stuck at `05c6:900e` into a fresh `05c6:9008` session over the normal USB connection, with no engineering cable, and uploading a user-supplied MSM8909-compatible image.
 
 This repository contains **source code and documentation only**. It deliberately excludes stock firmware, partition dumps, vendor binaries, decompiler output, precompiled executables, and their derivatives.
+
+## Documentation
+
+Start with the [documentation index](docs/README.md).
+
+| Topic | Guide |
+| --- | --- |
+| Temporary root and verification | [`docs/reproduction.md`](docs/reproduction.md) |
+| Persistent bootloader unlock | [`docs/bootloader-unlock.md`](docs/bootloader-unlock.md) |
+| 9008/EDL recovery and recorded case | [`docs/emergency-download.md`](docs/emergency-download.md) |
+| Exploit architecture and constants | [`docs/architecture.md`](docs/architecture.md) |
+| Root worker file protocol | [`docs/root-worker-protocol.md`](docs/root-worker-protocol.md) |
 
 ## Tested target
 
@@ -27,7 +39,7 @@ This repository contains **source code and documentation only**. It deliberately
 
 ## How it works
 
-This chain is an ARMv7 adaptation of the KGSL use-after-free to forged-PTE technique documented in [`Gonvar/kgsl-1905-msm8953`](https://github.com/Gonvar/kgsl-1905-msm8953) (CVE-2021-1905 lineage):
+This chain is an ARMv7 adaptation of the KGSL use-after-free to forged-PTE technique documented in [`Gonvar/kgsl-1905-msm8953`](https://github.com/Gonvar/kgsl-1905-msm8953) (CVE-2021-1905 lineage). See [`docs/architecture.md`](docs/architecture.md) for build-specific constants and stage details.
 
 1. Double-map a KGSL GPU object, free the tracked allocation while keeping an orphan userspace mapping, and spray `memfd` mappings to reclaim the freed physical pages.
 2. Use the GPU's `CP_COND_WRITE` command as a hardware oracle to distinguish data pages from page-table pages, then confirm ownership with a software-PTE-only `mincore` check.
@@ -177,10 +189,11 @@ route on stock GPT.
 | `scripts/apply_gpt_unlock.sh` | Verified GPT writer / rollback helper with readback SHA-256 checks |
 | `scripts/build_unlocked_boot.py` | Repack user's stock `boot.img` with `km_bridge_init` and auto-detected `os_version` |
 | `docs/bootloader-unlock.md` | Persistent bootloader unlock root cause, reproduction, and rollback |
-| `docs/emergency-download.md` | 9008/EDL recovery sequence, failure modes, and Firehose handoff |
+| `docs/emergency-download.md` | 9008/EDL recovery sequence, recorded case, failure modes, and Firehose handoff |
 | `docs/architecture.md` | Chain stages, build-specific constants, and constraints |
 | `docs/reproduction.md` | Detailed temporary-root reproduction steps and verification logs |
 | `docs/root-worker-protocol.md` | File-based command protocol and threat model |
+| `docs/README.md` | Documentation index and recommended reading path |
 | `LICENSES/` | Preserved upstream license texts |
 | `THIRD_PARTY_NOTICES.md` | Upstream provenance and attribution |
 
@@ -201,9 +214,9 @@ route on stock GPT.
 
 ## License
 
-This repository is released under **MITNC-1.1 (MIT + No Claude)**, SPDX identifier `LicenseRef-MITNC-1.1`, sourced from [`the-shop/mitnc`](https://github.com/the-shop/mitnc) .
+Original work in this repository is released under **MITNC-1.0 (MIT + NO CLAUDE)**, SPDX identifier `LicenseRef-MITNC-1.0`, using the frozen upstream v1.0 text from [`the-shop/mitnc`](https://github.com/the-shop/mitnc/releases/tag/v1.0) with only the copyright holder changed.
 
-The `baiji` adaptation is derived in part from MIT-licensed research by the KGSL/MSM8953 contributors. Their original copyright and permission notices are preserved in [`LICENSES/MIT-kgsl-1905-msm8953.txt`](LICENSES/MIT-kgsl-1905-msm8953.txt) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Those upstream portions remain under the MIT license; MITNC-1.1 applies only to the `baiji`-specific adaptations and original work in this repository.
+The `baiji` adaptation is derived in part from MIT-licensed research by the KGSL/MSM8953 contributors. Their original copyright and permission notices are preserved in [`LICENSES/MIT-kgsl-1905-msm8953.txt`](LICENSES/MIT-kgsl-1905-msm8953.txt) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Those upstream portions remain under the MIT license; MITNC-1.0 applies only to the `baiji`-specific adaptations and original work in this repository.
 
 ## Credits
 

@@ -1,6 +1,6 @@
 # Root worker file protocol
 
-中文版本：[`root-worker-protocol.zh-CN.md`](root-worker-protocol.zh-CN.md)
+**English** | [简体中文](root-worker-protocol.zh-CN.md)
 
 The exploit spawns a detached `/system/bin/sh` worker after the credential
 patch. The worker is intentionally small and has no network listener or

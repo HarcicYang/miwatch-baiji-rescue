@@ -2,9 +2,9 @@
  * Baiji userland temporary-root exploit.
  * Copyright (c) 2026 Harcic Yang and contributors.
  * Portions adapted from Gonvar/kgsl-1905-msm8953 (MIT).
- * Upstream portions remain MIT; baiji-specific work is MITNC-1.1.
+ * Upstream portions remain MIT; baiji-specific work is MITNC-1.0.
  * See THIRD_PARTY_NOTICES.md and LICENSES/MIT-kgsl-1905-msm8953.txt.
- * SPDX-License-Identifier: MIT AND LicenseRef-MITNC-1.1
+ * SPDX-License-Identifier: MIT AND LicenseRef-MITNC-1.0
  * Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
  */
 #define _GNU_SOURCE

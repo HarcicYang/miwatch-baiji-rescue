@@ -1,11 +1,12 @@
 # 架构与目标说明
 
-English version: [`architecture.md`](architecture.md)
+[English](architecture.md) | **简体中文**
 
 ## 范围
 
-本仓库记录已验证版本初代小米手表（`baiji`）的用户态临时 root 链路，不提供
-bootloader 解锁、永久 root、第三方 recovery 或固件镜像。
+本文记录已验证版本初代小米手表（`baiji`）的用户态临时 root 链路。仓库另外
+提供可逆的 Bootloader 解锁流程和 9008/EDL 救援工具；本页只介绍 KGSL/PTE
+利用链。
 
 已验证的目标基线：
 
@@ -110,5 +111,5 @@ bootloader 解锁、永久 root、第三方 recovery 或固件镜像。
 - 不持久化跨重启 root。
 - 不提供带认证的 `su` 守护进程。
 - 不适配其他 uid 或厂商构建。
-- 本仓库不修改 bootloader 或分区。
+- 不修改已签名引导分区（`sbl1`、`tz`、`aboot`）。
 - 不分发固件、分区镜像或反编译 bootloader 材料。

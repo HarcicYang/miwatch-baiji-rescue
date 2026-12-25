@@ -1,7 +1,7 @@
 /*
  * Read-only eMMC user-area write-protection scanner.
  * Copyright (c) 2026 Harcic Yang and contributors.
- * SPDX-License-Identifier: LicenseRef-MITNC-1.1
+ * SPDX-License-Identifier: LicenseRef-MITNC-1.0
  * Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
  */
 #define _GNU_SOURCE

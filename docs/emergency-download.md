@@ -2,11 +2,12 @@
 
 **English** | [简体中文](emergency-download.zh-CN.md)
 
-This document records the no-disassembly recovery path used when an early boot
-experiment leaves the watch at `05c6:900e` (SBL1 Sahara memory-debug). The goal
-is to move the watch to `05c6:9008` (Sahara download / QDL), upload a
-user-supplied MSM8909-compatible Sahara image, and reach a Firehose session for
-raw partition rescue.
+This document records the recovery path used when an early boot experiment
+leaves the watch at `05c6:900e` (SBL1 Sahara memory-debug). It needs neither
+disassembly nor an engineering cable: the transition uses the normal direct
+USB connection. The goal is to move the watch to `05c6:9008` (Sahara download /
+QDL), upload a user-supplied MSM8909-compatible Sahara image, and reach a
+Firehose session for raw partition rescue.
 
 This is a recovery procedure, not a bootloader-unlock method. On stock GPT,
 `keymaster` keeps LK in `VB_M`, where `WRITE_KM_DEVICE_STATE` returns success
@@ -137,6 +138,27 @@ edl reset
 Command names and syntax depend on the EDL client you use. Inspect the GPT and
 back up every partition before writing, store the backups outside this
 repository, and verify readback SHA-256 hashes before resetting.
+
+## Recorded `baiji` recovery case
+
+During development, an unsigned patched `aboot` was flashed to a `baiji` watch
+for an experiment. SBL1 rejected the image at cold boot and the watch
+enumerated as `05c6:900e`. It was recovered without disassembly:
+
+1. The `900e -> 9008` transition and Sahara uploader moved the watch into a
+   download session.
+2. A third-party `CVE-2026-25262` image,
+   `msm8909.CVE-2026-25262.zbss_mmuon.mbn` (211,328 bytes), was uploaded. The
+   payload is not redistributed by this repository.
+3. Sahara completed with `END_IMAGE status=0` and `DONE_RESP`. The external EDL
+   client then connected to Firehose and reported `TargetName=8909` with
+   maximum payload `16384`.
+4. The recovery session ran `printgpt`; read `aboot`, `abootbak`, `devinfo`, and
+   `misc` (1 MiB each); wrote the verified stock `aboot.bin` back to `aboot`
+   starting at sector `264192` (2048 sectors); and reset the watch.
+
+This restored bootability. It did not unlock the bootloader on stock GPT; the
+[`bootloader-unlock.md`](bootloader-unlock.md) workflow is separate.
 
 ## Timing observations and failure modes
 

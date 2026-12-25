@@ -1,6 +1,6 @@
 # Reproduction and verification
 
-中文版本：[`reproduction.zh-CN.md`](reproduction.zh-CN.md)
+**English** | [简体中文](reproduction.zh-CN.md)
 
 ## Prerequisites
 
